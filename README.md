@@ -13,7 +13,7 @@ It provides a **real-time, searchable reference** for all in-game items, effects
 Follow these steps to set up the Megabonk Item Helper in your streaming software (OBS Studio example; similar for Streamlabs).
 
 ### Step 1: Download & Save
-- **Download**: Grab the `megabonk_item_helper_overlay.html` file from the [Releases](https://github.com/MrRaja23/megabonk-overlay-helper/releases) page.
+- **Download**: Grab the `megabonk_item_helper_overlay.html` file from the [Releases](https://github.com/MrRaja23/megabonk-overlay-helper-OBS/releases) page.
 - **Save**: Place it in a permanent spot on your PC (e.g., `C:\OBS Overlays\Megabonk\`).
 
 ### Step 2: Add Browser Source in OBS
@@ -63,7 +63,7 @@ Save and reload in OBS. **Share your updates** via PRs to keep this community to
 ---
 
 ## 🤝 Contributing & Support
-- Found a bug or new item? [Open an issue](https://github.com/MrRaja23/megabonk-overlay-helper/issues) or submit a PR.
+- Found a bug or new item? [Open an issue](https://github.com/MrRaja23/megabonk-overlay-helper-OBS/issues) or submit a PR.
 - Questions? Join the [Megabonk Discord](https://discord.gg/megabonk) or ping me on X [@MrRaja_YT](https://x.com/MrRaja_YT).
 
 **Star this repo** if it helps your streams—happy bonking! 🐶💥
