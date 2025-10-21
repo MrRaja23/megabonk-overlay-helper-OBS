@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Megabonk Overlay Addon</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Custom styles for the overlay aesthetics */
+        :root {
+            --color-legendary: #ffc700;
+            --color-rare: #3e7bff;
+            --color-uncommon: #10b981;
+            --color-common: #6b7280;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: transparent; /* Essential for stream overlays */
+            padding: 1rem;
+            min-width: 300px;
+        }
+
+        /* Utility classes for rarity */
+        .rarity-Legendary { color: var(--color-legendary); }
+        .rarity-Rare { color: var(--color-rare); }
+        .rarity-Uncommon { color: var(--color-uncommon); }
+        .rarity-Common { color: var(--color-common); }
+        
+        /* Scrollbar styling for a compact, dark overlay */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background-color: #4b5563; /* Dark gray for scrollbar handle */
+            border-radius: 4px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background-color: #1f2937; /* Darker gray for scrollbar track */
+        }
+
+        /* Key text highlighting */
+        .key-stat {
+            color: #f87171; /* A light red/salmon for key stats */
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="text-white">
+
+    <!-- Overlay Container -->
+    <div id="app" class="bg-gray-900/95 backdrop-blur-sm rounded-xl shadow-2xl transition-all duration-300 p-4 w-full max-w-sm mx-auto border border-gray-700">
+
+        <h1 class="text-xl font-bold mb-3 text-center text-yellow-400">Megabonk Item Guide</h1>
+
+        <!-- Search Input -->
+        <div class="mb-4">
+            <input 
+                type="text" 
+                id="search-input" 
+                placeholder="Search item name or effect..."
+                class="w-full p-2 bg-gray-800 border border-gray-700 rounded-lg focus:ring-yellow-500 focus:border-yellow-500 placeholder-gray-400 text-sm"
+                oninput="filterItems(this.value)"
+            >
+        </div>
+
+        <!-- Item List Container -->
+        <div id="item-list" class="space-y-3 max-h-96 overflow-y-auto custom-scrollbar">
+            <!-- Items will be rendered here -->
+            <p class="text-center text-gray-500 pt-8">Start typing to search for an item.</p>
+        </div>
+        
+    </div>
+
+    <script>
+        // --- DATA DEFINITION ---
+        // Item data extracted from your provided list.
+        const allItems = [
+            { name: "Anvil", effect: "Weapon Upgrades can now have +1 stats.", rarity: "Legendary", unlock: "Complete 3 Challenges" },
+            { name: "Backpack", effect: "+1 Projectile Count for all Weapons.", rarity: "Uncommon", unlock: "Unlocked by default" },
+            { name: "Battery", effect: "Increase Attack Speed by +8%.", rarity: "Common", unlock: "Upgrade Cooldown Tome to level 5" },
+            { name: "Beacon", effect: "Charging a Charge Shrine will turn it into a healing zone. Also spawn +2 extra Charge Shrine for future stages.", rarity: "Uncommon", unlock: "Unlocked by default" },
+            { name: "Beefy Ring", effect: "Increase damage by +20% per 100 max HP.", rarity: "Rare", unlock: "Unlocked by default" },
+            { name: "Beer", effect: "+20% Damage at the cost of -5% Max HP.", rarity: "Uncommon", unlock: "Unlocked by default" },
+            { name: "Big Bonk", effect: "2% chance to BONK an enemy, dealing 20x damage.", rarity: "Legendary", unlock: "Unlocked by default" },
+            { name: "Bloody Cleaver", effect: "Lifesteal now activates Bloodmark stacks. Also adds 50% chance to apply Bloodmark.", rarity: "Legendary", unlock: "Reach level 50 as Vlad" },
+            { name: "Bob (Dead)", effect: "For every 14 units moved, summon Bob (he's dead).", rarity: "Rare", unlock: "Survive the final swarm for 2 minutes" },
+            { name: "Borgar", effect: "+2% chance to spawn Borgar upon killing an enemy.", rarity: "Common", unlock: "Unlocked by default" },
+            { name: "Boss Buster", effect: "+15% more damage to Elites and Bosses.", rarity: "Common", unlock: "Defeat a Stage Boss in under 30 seconds of spawning" },
+            { name: "Brass Knuckles", effect: "Deal +20% more damage to nearby enemies.", rarity: "Uncommon", unlock: "Kill 5,000 enemies with the Sword" },
+            { name: "Cactus", effect: "Shoots out spikes upon taking damage. Damage scales with Thorns.", rarity: "Common", unlock: "Kill 100 cactus enemies with Thorns damage" },
+            { name: "Campfire", effect: "Standing still heals you.", rarity: "Uncommon", unlock: "Unlocked by default" },
+            { name: "Chonkplate", effect: "Healing above Max HP allows you to Overheal by 75%. Also gives 20% Lifesteal.", rarity: "Legendary", unlock: "Get Max HP to 500" },
+            { name: "Clover", effect: "Increase Luck by +7.5%.", rarity: "Common", unlock: "Unlocked by default" },
+            { name: "Coward's cloak", effect: "Boost Movement Speed upon taking damage. Also gains +5% Movement Speed.", rarity: "Uncommon", unlock: "Unlocked by default" },
+            { name: "Credit Card (Green)", effect: "Increase Luck by +2% when opening a chest.", rarity: "Rare", unlock: "Unlocked by default" },
+            { name: "Credit Card (Red)", effect: "Increase Damage by +2.5% when opening a chest.", rarity: "Uncommon", unlock: "Unlocked by default" },
+            { name: "Cursed Doll", effect: "Curse an enemy, dealing 30% of their Max HP every second.", rarity: "Common", unlock: "Die 10 times" },
+            { name: "Cursed grabbies", effect: "+10% difficulty, 0.8x Max HP. 5% to cast cursed magic upon hitting an enemy, damaging nearby enemies.", rarity: "Rare", unlock: "Get the Cursed Tome to level 10" },
+            { name: "Demonic Blade", effect: "Crits have a +25% chance to heal you.", rarity: "Uncommon", unlock: "Heal for 350HP using Lifesteal" },
+            { name: "Demonic Blood", effect: "Increase Max HP by +0.5 per kill (Max 200 stacks).", rarity: "Uncommon", unlock: "Increase Max HP with Blood Magic 400 times" },
+            { name: "Demonic Soul", effect: "Increase Damage by 0.1% per kill (max 100%).", rarity: "Rare", unlock: "Reach level 30 as Calcium" },
+            { name: "Dragonfire", effect: "15% chance to summon dragonfire when hitting enemies. Fire damage can now apply burn.", rarity: "Legendary", unlock: "Kill 4,000 enemies using fire damage" },
+            { name: "Eagle Claw", effect: "66% Damage vs airborne enemies, 8% chance to launch them into the air.", rarity: "Rare", unlock: "Kill 10,000 enemies as Birdo" },
+            { name: "Echo Shard", effect: "+12% chance to spawn an extra XP shard when killing an enemy.", rarity: "Uncommon", unlock: "Upgrade XP Tome to Level 8" },
+            { name: "Electric plug", effect: "Upon taking damage, send out an electric shock to nearby enemies.", rarity: "Uncommon", unlock: "Unlocked by default" },
+            { name: "Energy Core", effect: "Shoot energy orbs at enemies.", rarity: "Legendary", unlock: "Defeat the Final Boss 2 times" },
+            { name: "Feathers", effect: "Jump higher and further.", rarity: "Uncommon", unlock: "Unlocked by default" },
+            { name: "Forbidden Juice", effect: "Increase Crit Chance by +10%.", rarity: "Common", unlock: "Crit 100 times" },
+            { name: "Gamer Goggles", effect: "Increased Damage the lower your HP.", rarity: "Rare", unlock: "Defeat a Stage Boss with less than 10% HP" },
+            { name: "Gas Mask", effect: "Gain Armor and Overheal for every enemy infected with poison.", rarity: "Rare", unlock: "Kill 5,000 enemies using Amog" },
+            { name: "Ghost", effect: "Using an interactable summons ghosts.", rarity: "Common", unlock: "Survive the Final Swarm for 60 seconds" },
+            { name: "Giant Fork", effect: "You can eat so much spaghetti with this bad boi. Also crits have a chance to become Megacrits.", rarity: "Legendary", unlock: "Unlocked by default" },
+            { name: "Golden Glove", effect: "Earn +15% more Gold from killing enemies.", rarity: "Common", unlock: "Unlocked by default" },
+            { name: "Golden Shield", effect: "Get extra gold when taking damage.", rarity: "Uncommon", unlock: "Unlocked by default" },
+            { name: "Golden Sneakers", effect: "Earn money by moving around.", rarity: "Uncommon", unlock: "Creak 150 pots" },
+            { name: "Grandma's Secret Tonic", effect: "Crits have a 50% chance to explode and damage nearby enemies for 50% damage.", rarity: "Rare", unlock: "Kill 3,000 enemies with Sniper Rifle" },
+            { name: "Gym Sauce", effect: "Increase Damage by +10%.", rarity: "Common", unlock: "Unlocked by default" },
+            { name: "Holy Book", effect: "100 Max HP, 50 HP Regen. Healing will now radiate damage to nearby enemies.", rarity: "Legendary", unlock: "Kill a first Stage Boss without taking any damage that run" },
+            { name: "Ice Crystal", effect: "+7.5% chance to freeze enemies upon hitting them.", rarity: "Common", unlock: "Get 50 kills with Frostwalker" },
+            { name: "Ice Cube", effect: "20% chance to inflict ice damage when hitting enemies. Ice can now freeze enemies.", rarity: "Legendary", unlock: "Unlocked by default" },
+            { name: "Idle Juice", effect: "The longer you stand still, the more damage you do. Max +100% damage.", rarity: "Uncommon", unlock: "Kill 500 enemies while standing still" },
+            { name: "Joe's Dagger", effect: "1% chance to execute an enemy. Performing Execute increases Damage by 1%.", rarity: "Legendary", unlock: "Kill 10,000 enemies using the Dexecutioner" },
+            { name: "Kevin", effect: "Kevin hates you. +25% chance that Kevin will punch you whenever you hit an enemy. Kevin cannot kill you, but he really wants to.", rarity: "Uncommon", unlock: "Obtain 3 Leeching Crystal in a run" },
+            { name: "Key", effect: "+10% chance to open chests for free.", rarity: "Common", unlock: "Purchase 25 chests" },
+            { name: "Leeching Crystal", effect: "+50 Max HP at the cost of -50% HP Regen.", rarity: "Uncommon", unlock: "Upgrade Regen Tome to lvl 8" },
+            { name: "Lightning Orb", effect: "25% chance to summon lightning when hitting enemies. Lightning can now stun enemies.", rarity: "Legendary", unlock: "Kill 3,000 enemies using Lightning damage" },
+            { name: "Medkit", effect: "Increase HP Regen by +35.", rarity: "Common", unlock: "Unlocked by default" },
+            { name: "Mirror", effect: "Reflect any incoming damage back to the attacker, and gain a short invulnerability.", rarity: "Rare", unlock: "Unlocked by default" },
+            { name: "Moldy Cheese", effect: "+40% chance to poison enemies on hit. Moldy Cheese my beloved <3.", rarity: "Common", unlock: "Unlocked by default" }
+        ];
+
+        const itemList = document.getElementById('item-list');
+
+        /**
+         * Cleans up the item effect string for better display,
+         * highlighting key stats/concepts.
+         * @param {string} effect The raw effect string.
+         * @returns {string} HTML string with highlighting.
+         */
+        function formatEffect(effect) {
+            // Define terms to highlight
+            const termsToHighlight = [
+                'Attack Speed', 'Damage', 'Crit Chance', 'Max HP', 
+                'Luck', 'HP Regen', 'Gold', 'Lifesteal', 'Thorns', 
+                'Projectile Count', 'BONK', 'Execute', 'Overheal',
+                'Armor', 'Bloodmark'
+            ];
+            
+            let formatted = effect;
+            
+            // Replace text content with highlighted span
+            termsToHighlight.forEach(term => {
+                const regex = new RegExp(`(${term})`, 'gi');
+                formatted = formatted.replace(regex, `<span class="key-stat">$1</span>`);
+            });
+            
+            // Cleanup any wiki color tags (like <span class="yellow-text">) if they were accidentally included
+            formatted = formatted.replace(/<span class="[^"]*">(.*?)<\/span>/gi, '$1');
+            
+            return formatted;
+        }
+
+
+        /**
+         * Renders the item list based on the search query.
+         * @param {string} query The search string from the input.
+         */
+        function filterItems(query) {
+            const lowerCaseQuery = query.toLowerCase().trim();
+            
+            const filtered = allItems.filter(item => {
+                if (lowerCaseQuery.length < 2) {
+                    return false; // Require at least 2 characters to filter
+                }
+                return item.name.toLowerCase().includes(lowerCaseQuery) ||
+                       item.effect.toLowerCase().includes(lowerCaseQuery) ||
+                       item.rarity.toLowerCase().includes(lowerCaseQuery);
+            });
+
+            renderItems(filtered, lowerCaseQuery);
+        }
+
+        /**
+         * Renders the given array of items into the DOM.
+         * @param {Array<Object>} items The items to render.
+         * @param {string} currentQuery The current search query.
+         */
+        function renderItems(items, currentQuery) {
+            if (currentQuery.length < 2) {
+                itemList.innerHTML = `<p class="text-center text-gray-500 pt-8">Start typing to search for an item.</p>`;
+                return;
+            }
+
+            if (items.length === 0) {
+                itemList.innerHTML = `<p class="text-center text-red-400 pt-8">No items found matching "${currentQuery}".</p>`;
+                return;
+            }
+
+            const html = items.map(item => `
+                <div class="bg-gray-800 p-3 rounded-lg shadow-md hover:bg-gray-700/70 transition-colors duration-150 border-l-4 border-yellow-500">
+                    
+                    <!-- Item Name and Rarity -->
+                    <div class="flex justify-between items-start mb-1">
+                        <h3 class="text-lg font-semibold text-white">${item.name}</h3>
+                        <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-gray-900 rarity-${item.rarity.replace(/ /g, '')}">
+                            ${item.rarity}
+                        </span>
+                    </div>
+
+                    <!-- Effect -->
+                    <p class="text-gray-300 text-sm italic mb-2 leading-tight">
+                        ${formatEffect(item.effect)}
+                    </p>
+
+                    <!-- Unlock Condition -->
+                    <div class="text-xs text-gray-400 border-t border-gray-700 pt-2">
+                        <span class="font-semibold text-yellow-500">Unlock:</span> ${item.unlock}
+                    </div>
+                </div>
+            `).join('');
+
+            itemList.innerHTML = html;
+        }
+
+        // Initial setup on window load
+        window.onload = function() {
+            // Optional: Render all items initially if the search field is empty, 
+            // but for a large list, it's better to start blank.
+            // renderItems(allItems, ''); 
+        };
+    </script>
+</body>
+</html>
